@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ULTRA 4K STREAM - 4K高画質動画プラットフォーム</title>
+<style>
+  :root {
+    --bg-main: #0a0a0c;
+    --bg-card: #141418;
+    --bg-hover: #1e1e24;
+    --accent: #00e5ff;
+    --accent-glow: rgba(0, 229, 255, 0.35);
+    --4k-gold: #ffd700;
+    --text-main: #f4f4f6;
+    --text-sub: #9a9aa6;
+    --border: #26262e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ヘッダー */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10, 10, 12, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text-main);
+  }
+
+  .logo-badge {
+    background: linear-gradient(135deg, #00e5ff, #2979ff);
+    color: #000;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .search-bar {
+    flex: 1;
+    max-width: 520px;
+    display: flex;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .search-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+
+  .search-bar button {
+    background: #1f1f26;
+    border: none;
+    color: var(--text-main);
+    padding: 0 18px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .upload-btn {
+    background: linear-gradient(135deg, #00e5ff, #0091ea);
+    color: #000;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+  }
+
+  .upload-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+
+  /* メインレイアウト */
+  .container {
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+  }
+
+  @media (max-width: 1024px) {
+    .container {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* プレイヤーエリア */
+  .player-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  }
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    transition: filter 0.3s ease;
+  }
+
+  /* 擬似4Kシャープネス＆HDR補正フィルター */
+  video.enhance-4k {
+    filter: contrast(1.07) saturate(1.12) brightness(1.02);
+  }
+
+  .player-overlay-badges {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .badge-pill {
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-4k {
+    color: var(--4k-gold);
+    border-color: rgba(255, 215, 0, 0.5);
+  }
+
+  .badge-hdr {
+    color: var(--accent);
+    border-color: rgba(0, 229, 255, 0.5);
+  }
+
+  /* コントロールバー（画質・HDR切替） */
+  .quality-bar {
+    margin-top: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .quality-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .quality-label {
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    font-weight: bold;
+    margin-right: 4px;
+  }
+
+  .q-btn {
+    background: #1f1f27;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .q-btn:hover {
+    background: #2a2a35;
+  }
+
+  .q-btn.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  .hdr-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: #1f1f27;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .hdr-toggle input {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 動画詳細情報 */
+  .video-details {
+    margin-top: 16px;
+  }
+
+  .video-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .video-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .channel-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff4081, #7c4dff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.1rem;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+  }
+
+  .action-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .action-btn:hover {
+    background: var(--bg-hover);
+  }
+
+  .action-btn.liked {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .description-box {
+    margin-top: 14px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #d4d4dc;
+  }
+
+  /* コメント欄 */
+  .comments-section {
+    margin-top: 24px;
+  }
+
+  .comments-section h3 {
+    font-size: 1.05rem;
+    margin-bottom: 12px;
+  }
+
+  .comment-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .comment-form input {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .comment-form button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 0 18px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .comment-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .comment-author {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  /* サイドバー（4K動画一覧） */
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .video-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .video-card {
+    display: flex;
+    gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+
+  .video-card:hover {
+    transform: translateX(3px);
+    border-color: var(--accent);
+  }
+
+  .video-card.active {
+    border-color: var(--accent);
+    background: #182026;
+  }
+
+  .thumb {
+    position: relative;
+    width: 150px;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #000;
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .thumb-tag {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(0, 0, 0, 0.85);
+    color: var(--4k-gold);
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 215, 0, 0.4);
+  }
+
+  .card-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .card-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-meta {
+    font-size: 0.78rem;
+    color: var(--text-sub);
+  }
+
+  /* アップロードモーダル */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+  }
+
+  .modal h2 {
+    margin-bottom: 16px;
+    font-size: 1.2rem;
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" onclick="resetSearch()">
+    <span class="logo-badge">4K HDR</span>
+    <span>ULTRA STREAM</span>
+  </a>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="4K動画を検索..." oninput="filterVideos()">
+    <button onclick="filterVideos()">検索</button>
+  </div>
+
+  <button class="upload-btn" onclick="openUploadModal()">＋ 4K動画を投稿</button>
+</header>
+
+<div class="container">
+  <!-- 左側：メインプレイヤー＆情報 -->
+  <main>
+    <div class="player-wrapper">
+      <video id="mainPlayer" class="enhance-4k" controls autoplay muted playsinline></video>
+      <div class="player-overlay-badges">
+        <span class="badge-pill badge-4k" id="resBadge">2160p 4K UHD</span>
+        <span class="badge-pill badge-hdr" id="hdrBadge">HDR10+ ON</span>
+      </div>
+    </div>
+
+    <div class="quality-bar">
+      <div class="quality-group">
+        <span class="quality-label">画質設定:</span>
+        <button class="q-btn active" onclick="setQuality('2160p 4K UHD', this)">2160p (4K)</button>
+        <button class="q-btn" onclick="setQuality('1440p QHD', this)">1440p (2K)</button>
+        <button class="q-btn" onclick="setQuality('1080p Full HD', this)">1080p</button>
+        <button class="q-btn" onclick="setQuality('720p HD', this)">720p</button>
+      </div>
+
+      <label class="hdr-toggle">
+        <input type="checkbox" id="hdrCheckbox" checked onchange="toggleHDR()">
+        <span>AI 4K鮮明化・HDR補正</span>
+      </label>
+    </div>
+
+    <div class="video-details">
+      <h1 class="video-title" id="videoTitle">読み込み中...</h1>
+      <div class="video-meta-row">
+        <div class="channel-info">
+          <div class="avatar" id="channelAvatar">4K</div>
+          <div>
+            <div style="font-weight: 800;" id="channelName">ULTRA 4K 公式</div>
+            <div style="font-size: 0.8rem; color: var(--text-sub);" id="videoStats">3840×2160 • 60fps • 視聴回数 12.4万回</div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button class="action-btn" id="likeBtn" onclick="toggleLike()">👍 <span id="likeCount">4,820</span></button>
+          <button class="action-btn" onclick="toggleFullscreen()">⛶ 全画面4K表示</button>
+        </div>
+      </div>
+
+      <div class="description-box" id="videoDesc"></div>
+    </div>
+
+    <div class="comments-section">
+      <h3>コメント (<span id="commentCount">2</span>)</h3>
+      <form class="comment-form" onsubmit="addComment(event)">
+        <input type="text" id="commentInput" placeholder="4K映像の感想をコメントする..." required>
+        <button type="submit">送信</button>
+      </form>
+      <div class="comment-list" id="commentList"></div>
+    </div>
+  </main>
+
+  <!-- 右側：4K動画ラインナップ -->
+  <aside>
+    <div class="sidebar-header">
+      <h2 style="font-size: 1.05rem;">おすすめの4K高画質動画</h2>
+      <span style="font-size: 0.78rem; color: var(--accent);">UHD 60fps</span>
+    </div>
+    <div class="video-list" id="videoList"></div>
+  </aside>
+</div>
+
+<!-- 動画投稿モーダル -->
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <h2>ローカル4K動画を再生・追加</h2>
+    <div class="form-group">
+      <label>動画ファイルを選択 (MP4 / WebM / MOV 4K対応)</label>
+      <input type="file" id="fileInput" accept="video/*">
+    </div>
+    <div class="form-group">
+      <label>タイトル</label>
+      <input type="text" id="uploadTitle" placeholder="例：【4K 60fps】オリジナル映像作品">
+    </div>
+    <div class="form-group">
+      <label>チャンネル名</label>
+      <input type="text" id="uploadChannel" value="ゲストクリエイター">
+    </div>
+    <div class="form-group">
+      <label>概要欄</label>
+      <textarea id="uploadDesc" rows="3" placeholder="撮影機材や解像度などの説明..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="q-btn" onclick="closeUploadModal()">キャンセル</button>
+      <button class="upload-btn" onclick="handleUpload()">追加して再生</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // サンプル4K動画データ（公開テスト用高画質ストリーム）
+  const videos = [
+    {
+      id: 1,
+      title: "【4K UHD】大自然の絶景と鮮やかな色彩 - シネマティックテスト映像",
+      channel: "ULTRA NATURE 4K",
+      avatar: "UN",
+      views: "34.8万回視聴",
+      resolution: "3840×2160 • 60fps",
+      likes: 8420,
+      liked: false,
+      thumb: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=640&q=80",
+      src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      desc: "4K（3840×2160）高ビットレートで収録されたテスト映像です。右上の画質設定から解像度表示の切り替えや、AI 4K鮮明化・HDR補正のオン／オフを比較できます。",
+      comments: [
+        { author: "画質マニア", text: "色のコントラストとディテールがめちゃくちゃ綺麗！" },
+        { author: "4Kモニター勢", text: "全画面表示にすると迫力がすごい。" }
+      ]
+    },
+    {
+      id: 2,
+      title: "【4K HDR】アニメーション＆VFX ライティングデモ映像",
+      channel: "STUDIO VISION",
+      avatar: "SV",
+      views: "19.2万回視聴",
+      resolution: "3840×2160 • 60fps",
+      likes: 5190,
+      liked: false,
+      thumb: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=640&q=80",
+      src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+      desc: "暗部の階調表現と光の反射を確認するための高精細デモ動画です。",
+      comments: [
+        { author: "クリエイターK", text: "HDR補正オンにすると陰影がくっきりする。" }
+      ]
+    },
+    {
+      id: 3,
+      title: "【4K 60fps】疾走感あふれるアクション＆ランドスケープ",
+      channel: "MOTION LAB",
+      avatar: "ML",
+      views: "52.1万回視聴",
+      resolution: "3840×2160 • 60fps",
+      likes: 12300,
+      liked: false,
+      thumb: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=640&q=80",
+      src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      desc: "動きの速いシーンでもブロックノイズを抑えた高精細ストリーミング再生サンプル。",
+      comments: [
+        { author: "映像好き", text: "ヌルヌル動いて気持ちいい！" }
+      ]
+    },
+    {
+      id: 4,
+      title: "【4K UHD】Big Buck Bunny - 高精細マスター版",
+      channel: "OPEN CINEMA 4K",
+      avatar: "OC",
+      views: "89.5万回視聴",
+      resolution: "3840×2160 • 60fps",
+      likes: 21400,
+      liked: false,
+      thumb: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=640&q=80",
+      src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+      desc: "4Kディスプレイの解像度テスト定番のオープンムービー作品です。",
+      comments: [
+        { author: "テストユーザー", text: "自分のPCの4K動画も右上のボタンから読み込めて便利。" }
+      ]
+    }
+  ];
+
+  let currentVideo = videos[0];
+
+  function renderSidebar(list = videos) {
+    const container = document.getElementById("videoList");
+    container.innerHTML = "";
+    list.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "video-card" + (v.id === currentVideo.id ? " active" : "");
+      card.onclick = () => loadVideo(v.id);
+      card.innerHTML = `
+        <div class="thumb">
+          <img src="${v.thumb}" alt="${v.title}">
+          <span class="thumb-tag">4K</span>
+        </div>
+        <div class="card-info">
+          <div class="card-title">${v.title}</div>
+          <div class="card-meta">${v.channel}</div>
+          <div class="card-meta">${v.views}</div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function loadVideo(id) {
+    const found = videos.find(v => v.id === id);
+    if (!found) return;
+    currentVideo = found;
+
+    const player = document.getElementById("mainPlayer");
+    player.src = found.src;
+    player.play().catch(() => {});
+
+    document.getElementById("videoTitle").textContent = found.title;
+    document.getElementById("channelName").textContent = found.channel;
+    document.getElementById("channelAvatar").textContent = found.avatar;
+    document.getElementById("videoStats").textContent = `${found.resolution} • ${found.views}`;
+    document.getElementById("videoDesc").textContent = found.desc;
+
+    updateLikeUI();
+    renderComments();
+    renderSidebar(getFilteredVideos());
+  }
+
+  function setQuality(label, btn) {
+    document.getElementById("resBadge").textContent = label;
+    document.querySelectorAll(".q-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  function toggleHDR() {
+    const checked = document.getElementById("hdrCheckbox").checked;
+    const player = document.getElementById("mainPlayer");
+    const badge = document.getElementById("hdrBadge");
+    if (checked) {
+      player.classList.add("enhance-4k");
+      badge.textContent = "HDR10+ ON";
+      badge.style.opacity = "1";
+    } else {
+      player.classList.remove("enhance-4k");
+      badge.textContent = "SDR STANDARD";
+      badge.style.opacity = "0.6";
+    }
+  }
+
+  function toggleLike() {
+    currentVideo.liked = !currentVideo.liked;
+    currentVideo.likes += currentVideo.liked ? 1 : -1;
+    updateLikeUI();
+  }
+
+  function updateLikeUI() {
+    const btn = document.getElementById("likeBtn");
+    document.getElementById("likeCount").textContent = currentVideo.likes.toLocaleString();
+    if (currentVideo.liked) {
+      btn.classList.add("liked");
+    } else {
+      btn.classList.remove("liked");
+    }
+  }
+
+  function renderComments() {
+    const list = document.getElementById("commentList");
+    document.getElementById("commentCount").textContent = currentVideo.comments.length;
+    list.innerHTML = "";
+    currentVideo.comments.forEach(c => {
+      const div = document.createElement("div");
+      div.className = "comment-item";
+      div.innerHTML = `
+        <div class="comment-author">${escapeHtml(c.author)}</div>
+        <div>${escapeHtml(c.text)}</div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function addComment(e) {
+    e.preventDefault();
+    const input = document.getElementById("commentInput");
+    const text = input.value.trim();
+    if (!text) return;
+    currentVideo.comments.unshift({ author: "あなた", text });
+    input.value = "";
+    renderComments();
+  }
+
+  function getFilteredVideos() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    if (!q) return videos;
+    return videos.filter(v =>
+      v.title.toLowerCase().includes(q) ||
+      v.channel.toLowerCase().includes(q)
+    );
+  }
+
+  function filterVideos() {
+    renderSidebar(getFilteredVideos());
+  }
+
+  function resetSearch() {
+    document.getElementById("searchInput").value = "";
+    renderSidebar(videos);
+  }
+
+  function toggleFullscreen() {
+    const player = document.getElementById("mainPlayer");
+    if (player.requestFullscreen) {
+      player.requestFullscreen();
+    } else if (player.webkitRequestFullscreen) {
+      player.webkitRequestFullscreen();
+    }
+  }
+
+  // ローカル4K動画アップロード機能
+  function openUploadModal() {
+    document.getElementById("uploadModal").classList.add("open");
+  }
+
+  function closeUploadModal() {
+    document.getElementById("uploadModal").classList.remove("open");
+  }
+
+  function handleUpload() {
+    const fileInput = document.getElementById("fileInput");
+    const file = fileInput.files[0];
+    if (!file) {
+      alert("動画ファイルを選択してください。");
+      return;
+    }
+
+    const title = document.getElementById("uploadTitle").value.trim() || file.name;
+    const channel = document.getElementById("uploadChannel").value.trim() || "ゲストクリエイター";
+    const desc = document.getElementById("uploadDesc").value.trim() || "ローカル環境から読み込まれた4K高画質動画です。";
+    const objectUrl = URL.createObjectURL(file);
+
+    const newVideo = {
+      id: Date.now(),
+      title: title,
+      channel: channel,
+      avatar: channel.slice(0, 2).toUpperCase(),
+      views: "1回視聴 • たった今",
+      resolution: "3840×2160 (オリジナル画質)",
+      likes: 1,
+      liked: true,
+      thumb: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=640&q=80",
+      src: objectUrl,
+      desc: desc,
+      comments: []
+    };
+
+    videos.unshift(newVideo);
+    closeUploadModal();
+    fileInput.value = "";
+    document.getElementById("uploadTitle").value = "";
+    document.getElementById("uploadDesc").value = "";
+    loadVideo(newVideo.id);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[m]);
+  }
+
+  // 初期ロード
+  loadVideo(1);
+</script>
+</body>
+</html>
